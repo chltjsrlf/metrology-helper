@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>정밀 계측 통합 도우미 v1.0</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#06B6D4">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="계측도우미">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --success: #15803d;
+            --success-bg: #f0fdf4;
+            --success-border: #bbf7d0;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+            background-color: var(--bg);
+            margin: 0; padding: 0; color: var(--text); padding-bottom: 84px;
+        }
+        .app-header {
+            position: sticky; top: 0; z-index: 100; background: var(--primary); color: #fff;
+            padding: 15px 20px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+        }
+        .app-header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+        .version-badge { font-size: 11px; background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 12px; font-weight: 600; }
+        .main-content { max-width: 600px; margin: 0 auto; padding: 14px; }
+        .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); margin-bottom: 14px;
+        }
+        .card-title {
+            font-size: 15px; font-weight: 700; margin: 0 0 12px 0; display: flex;
+            align-items: center; gap: 6px; border-left: 4px solid var(--primary); padding-left: 10px;
+        }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+        input, select {
+            width: 100%; height: 46px; padding: 0 12px; border: 1.5px solid #cbd5e1;
+            border-radius: 12px; font-size: 16px; background-color: #fff; color: var(--text); appearance: none;
+        }
+        select {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 36px;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .unit-select-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; margin-bottom: 12px; }
+        .swap-btn {
+            height: 46px; width: 46px; border: none; border-radius: 12px; background: #e2e8f0;
+            color: #334155; font-size: 20px; font-weight: bold; cursor: pointer;
+        }
+        .result-box {
+            background: var(--success-bg); border: 1.5px dashed var(--success-border); color: var(--success);
+            border-radius: 12px; padding: 14px; margin-top: 10px; text-align: center;
+            font-size: 18px; font-weight: 700; word-break: break-all;
+        }
+        .result-box.blue { background: var(--primary-light); border-color: #bfdbfe; color: #1d4ed8; }
+        .result-box.red { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+        .info-item.cal-due { background: #fffbeb; border-color: #fde68a; }
+        .info-item.cal-due .info-val { color: #d97706; }
+        .info-item.cal-expired { background: #fef2f2; border-color: #fecaca; }
+        .info-item.cal-expired .info-val { color: #dc2626; }
+        .cal-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
+        .cal-badge.due { background: #fef3c7; color: #b45309; }
+        .cal-badge.expired { background: #fee2e2; color: #b91c1c; }
+        .btn-reset {
+            width: 100%; height: 42px; margin-top: 10px; border: none; border-radius: 10px;
+            background: #e2e8f0; color: #334155; font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .info-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+        .info-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+        .info-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+        .unit-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .toggle-btn {
+            height: 38px; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff;
+            color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
+        }
+        .toggle-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+        .data-table th { background: #f1f5f9; color: #334155; padding: 8px 4px; border-bottom: 2px solid #cbd5e1; }
+        .data-table td { padding: 8px 4px; border-bottom: 1px solid #e2e8f0; }
+        .data-table tbody tr { cursor: pointer; }
+        .data-table tbody tr:active { background: #dbeafe; }
+        .offline-banner {
+            display: none; background: #fef3c7; color: #92400e; text-align: center;
+            font-size: 12px; font-weight: 600; padding: 6px;
+        }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 66px; background: #fff;
+            border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr;
+            z-index: 200; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .nav-item {
+            border: none; background: transparent; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 3px; color: var(--muted);
+            font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .nav-item .icon { font-size: 20px; }
+        .nav-item.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="offline-banner" id="offlineBanner">오프라인 모드 — 현장 계산 기능이 정상 작동 중입니다.</div>
+
+<header class="app-header">
+    <h1>📐 정밀 계측 도우미 (통합형)</h1>
+    <span class="version-badge">v1.0</span>
+</header>
+
+<main class="main-content">
+
+    <!-- 탭 1: 단위 환산 -->
+    <section id="tab-unit" class="tab-panel">
+        <div class="card">
+            <h2 class="card-title">🔄 다기능 단위 환산기</h2>
+            <div class="form-group">
+                <label for="unitCategory">환산 종류</label>
+                <select id="unitCategory" onchange="populateUnitOptions()">
+                    <option value="pressure">압력 (Pressure)</option>
+                    <option value="force">힘 (Force)</option>
+                    <option value="length">길이 (Length)</option>
+                    <option value="mass">질량 (Mass)</option>
+                    <option value="torque">토크 (Torque)</option>
+                    <option value="temperature">온도 (Temperature)</option>
+                    <option value="volume">부피 (Volume)</option>
+                    <option value="area">면적 (Area)</option>
+                    <option value="flow">유량 (Flow Rate)</option>
+                    <option value="speed">속도 (Speed)</option>
+                    <option value="energy">에너지/일 (Energy)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="fromValue">입력값</label>
+                <input type="number" id="fromValue" inputmode="decimal" value="1" oninput="convertUnit()">
+            </div>
+            <div class="unit-select-row">
+                <div>
+                    <label for="fromUnit">기존 단위</label>
+                    <select id="fromUnit" onchange="convertUnit()"></select>
+                </div>
+                <button type="button" class="swap-btn" onclick="swapUnits()">⇄</button>
+                <div>
+                    <label for="toUnit">변환 단위</label>
+                    <select id="toUnit" onchange="convertUnit()"></select>
+                </div>
+            </div>
+            <div class="result-box" id="unitResult">0.1 MPa</div>
+            <button type="button" class="btn-reset" onclick="resetUnit()">초기화</button>
+        </div>
+    </section>
+
+    <!-- 탭 2: 교정/보정 통합 (힘측정기 + 오차율 + 비례보정) -->
+    <section id="tab-integrated" class="tab-panel active">
+        <div class="card">
+            <h2 class="card-title">1️⃣ 표준기 선택 (힘측정기)</h2>
+            <div class="form-group">
+                <label for="lcSearch">기기번호 검색</label>
+                <input type="text" id="lcSearch" placeholder="기기번호 입력 (예: Q04469, SK1087)" oninput="filterLoadCells()" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="lcSelect">표준기 (<span id="lcCount">총 28종</span>)</label>
+                <select id="lcSelect" onchange="renderLoadCell()"></select>
+            </div>
+            <div class="info-grid">
+                <div class="info-item"><div class="info-label">용량</div><div class="info-val" id="lcCap">-</div></div>
+                <div class="info-item"><div class="info-label">기기번호</div><div class="info-val" id="lcSerial">-</div></div>
+                <div class="info-item"><div class="info-label">제조사</div><div class="info-val" id="lcMfr">-</div></div>
+                <div class="info-item" id="lcNextCalBox"><div class="info-label">차기교정일</div><div class="info-val" id="lcNextCal">-</div></div>
+            </div>
+            <div class="unit-toggle">
+                <button type="button" class="toggle-btn active" id="btnUnitLeft" onclick="switchLcUnit('left')">kg.f / t.f</button>
+                <button type="button" class="toggle-btn" id="btnUnitRight" onclick="switchLcUnit('right')">N / kN</button>
+            </div>
+            <div class="form-group">
+                <label for="lcDir">측정 방향 (자동 입력 기준)</label>
+                <select id="lcDir" onchange="calcLcInterpolation()"></select>
+            </div>
+            <div class="unit-toggle" style="margin-top: 4px;">
+                <button type="button" class="toggle-btn active" id="btnModeLoad" onclick="switchLcMode('load')">하중 → 상수값</button>
+                <button type="button" class="toggle-btn" id="btnModeConst" onclick="switchLcMode('const')">상수값 → 하중</button>
+            </div>
+            <div class="form-group">
+                <label for="targetLoad" id="targetLoadLabel">목표 하중 (<span id="targetLoadUnit">kg.f</span>) → 표준값 자동 입력</label>
+                <input type="number" id="targetLoad" inputmode="decimal" placeholder="하중 입력 시 아래 표준값에 자동 반영" oninput="calcLcInterpolation()">
+            </div>
+            <div class="result-box blue" id="lcInterpResult" style="font-size:15px;">하중을 입력하거나 아래 표의 행을 터치하세요</div>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">2️⃣ 오차율 & 비례 보정 (자동 연동)</h2>
+            <div class="row-2">
+                <div class="form-group">
+                    <label for="stdVal">표준값 (목표하중 자동 연동)</label>
+                    <input type="number" id="stdVal" inputmode="decimal" placeholder="표준값" oninput="calcAll()">
+                </div>
+                <div class="form-group">
+                    <label for="indVal">지시값 (실측값)</label>
+                    <input type="number" id="indVal" inputmode="decimal" placeholder="현장 지시값" oninput="calcAll()">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="calVal">CAL 값 (비례 보정용)</label>
+                <input type="number" id="calVal" inputmode="decimal" placeholder="CAL 값 입력" oninput="calcAll()">
+            </div>
+            <div class="row-2">
+                <div class="result-box blue" id="errorResult" style="font-size:15px;">오차율: -</div>
+                <div class="result-box" id="calResult" style="font-size:15px;">보정값: -</div>
+            </div>
+            <button type="button" class="btn-reset" onclick="resetCalc()">계산값 초기화</button>
+        </div>
+
+        <div class="card">
+            <h2 class="card-title">📋 기준 데이터 표 (행 터치 시 표준값 입력)</h2>
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead id="lcTableHead"></thead>
+                    <tbody id="lcTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<nav class="bottom-nav">
+    <button type="button" class="nav-item active" onclick="switchTab('tab-integrated', this)">
+        <span class="icon">🛠️</span>
+        <span>교정/보정 통합</span>
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('tab-unit', this)">
+        <span class="icon">🔄</span>
+        <span>단위 환산</span>
+    </button>
+</nav>
+
+<script src="./loadcell-data.js"></script>
+<script>
+    function switchTab(tabId, btn) {
+        var panels = document.querySelectorAll('.tab-panel');
+        var navItems = document.querySelectorAll('.nav-item');
+        for (var i = 0; i < panels.length; i++) panels[i].classList.remove('active');
+        for (var j = 0; j < navItems.length; j++) navItems[j].classList.remove('active');
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    function calcAll() {
+        var std = parseFloat(document.getElementById('stdVal').value);
+        var ind = parseFloat(document.getElementById('indVal').value);
+        var cal = parseFloat(document.getElementById('calVal').value);
+        var errBox = document.getElementById('errorResult');
+        var calBox = document.getElementById('calResult');
+
+        if (!isNaN(std) && !isNaN(ind) && std !== 0) {
+            var err = ((std - ind) / std) * 100;
+            errBox.innerText = '오차율: ' + Number(err.toFixed(4)) + ' %';
+        } else {
+            errBox.innerText = '오차율: -';
+        }
+
+        if (!isNaN(cal) && !isNaN(ind) && !isNaN(std) && ind !== 0) {
+            var res = (cal / ind) * std;
+            calBox.innerText = '보정값: ' + Number(res.toFixed(4));
+        } else {
+            calBox.innerText = '보정값: -';
+        }
+    }
+
+    function resetCalc() {
+        document.getElementById('stdVal').value = '';
+        document.getElementById('indVal').value = '';
+        document.getElementById('calVal').value = '';
+        calcAll();
+    }
+
+    var unitData = {
+        pressure: { defaultFrom: 'bar', defaultTo: 'mpa', units: { pa:{label:'Pa',factor:100000}, hpa:{label:'hPa',factor:1000}, kpa:{label:'kPa',factor:100}, mpa:{label:'MPa',factor:0.1}, gpa:{label:'GPa',factor:0.0001}, bar:{label:'bar',factor:1}, mbar:{label:'mbar',factor:1000}, psi:{label:'psi (lbf/in²)',factor:14.5037738}, ksi:{label:'ksi',factor:0.0145037738}, kgfcm2:{label:'kgf/cm²',factor:1.01971621}, kgfm2:{label:'kgf/m²',factor:10197.1621}, atm:{label:'atm',factor:0.98692327}, mmh2o:{label:'mmH2O',factor:10197.1621}, mh2o:{label:'mH2O',factor:10.1971621}, inh2o:{label:'inH2O',factor:401.463078}, torr:{label:'mmHg (torr)',factor:750.061683}, inhg:{label:'inHg',factor:29.529983}, mtorr:{label:'mTorr (micron)',factor:750061.683} } },
+        force: { defaultFrom: 'n', defaultTo: 'kgf', units: { mn:{label:'mN',factor:1000}, n:{label:'N',factor:1}, kn:{label:'kN',factor:0.001}, mn_mega:{label:'MN',factor:0.000001}, dyn:{label:'dyn',factor:100000}, gf:{label:'gf',factor:101.971621}, kgf:{label:'kgf',factor:0.101971621}, tonf:{label:'tonf',factor:0.000101971621}, lbf:{label:'lbf',factor:0.224808943}, ozf:{label:'ozf',factor:3.59694309}, kip:{label:'kip',factor:0.000224808943}, pdl:{label:'pdl',factor:7.23301385} } },
+        length: { defaultFrom: 'mm', defaultTo: 'in', units: { nm:{label:'nm',factor:1e9}, um:{label:'μm',factor:1e6}, mm:{label:'mm',factor:1000}, cm:{label:'cm',factor:100}, dm:{label:'dm',factor:10}, m:{label:'m',factor:1}, km:{label:'km',factor:0.001}, mil:{label:'mil',factor:39370.0787}, in:{label:'in',factor:39.3700787}, ft:{label:'ft',factor:3.2808399}, yd:{label:'yd',factor:1.0936133}, mi:{label:'mi',factor:0.000621371192}, nmi:{label:'nmi',factor:0.000539956803} } },
+        mass: { defaultFrom: 'kg', defaultTo: 'lb', units: { ug:{label:'μg',factor:1e9}, mg:{label:'mg',factor:1e6}, g:{label:'g',factor:1000}, kg:{label:'kg',factor:1}, t:{label:'t',factor:0.001}, ct:{label:'ct',factor:5000}, gr:{label:'gr',factor:15432.3584}, oz:{label:'oz',factor:35.2739619}, lb:{label:'lb',factor:2.20462262}, st:{label:'st',factor:0.157473044}, ston:{label:'short ton',factor:0.00110231131}, lton:{label:'long ton',factor:0.000984206528} } },
+        torque: { defaultFrom: 'nm', defaultTo: 'kgfm', units: { unm:{label:'μN·m',factor:1e6}, mnm:{label:'mN·m',factor:1000}, nm:{label:'N·m',factor:1}, knm:{label:'kN·m',factor:0.001}, ncm:{label:'N·cm',factor:100}, nmm:{label:'N·mm',factor:1000}, gfcm:{label:'gf·cm',factor:10197.1621}, kgfm:{label:'kgf·m',factor:0.101971621}, kgfcm:{label:'kgf·cm',factor:10.1971621}, kgfmm:{label:'kgf·mm',factor:101.971621}, ozfin:{label:'ozf·in',factor:141.611933}, lbfft:{label:'lbf·ft',factor:0.737562149}, lbfin:{label:'lbf·in',factor:8.85074579} } },
+        temperature: { defaultFrom: 'c', defaultTo: 'f', units: { c:{label:'°C'}, f:{label:'°F'}, k:{label:'K'}, r:{label:'°R'} } },
+        volume: { defaultFrom: 'l', defaultTo: 'ml', units: { ul:{label:'μL',factor:1e6}, ml:{label:'mL',factor:1000}, l:{label:'L',factor:1}, m3:{label:'m³',factor:0.001}, cm3:{label:'cm³',factor:1000}, mm3:{label:'mm³',factor:1e6}, in3:{label:'in³',factor:61.0237441}, ft3:{label:'ft³',factor:0.0353146667}, galus:{label:'gal (US)',factor:0.264172052}, galuk:{label:'gal (UK)',factor:0.219969248}, qt:{label:'qt',factor:1.05668821}, floz:{label:'fl oz',factor:33.8140227}, bbl:{label:'bbl',factor:0.00628981077} } },
+        area: { defaultFrom: 'm2', defaultTo: 'py', units: { mm2:{label:'mm²',factor:1e6}, cm2:{label:'cm²',factor:10000}, m2:{label:'m²',factor:1}, km2:{label:'km²',factor:1e-6}, a:{label:'a',factor:0.01}, ha:{label:'ha',factor:0.0001}, py:{label:'평',factor:0.3025}, in2:{label:'in²',factor:1550.0031}, ft2:{label:'ft²',factor:10.7639104}, yd2:{label:'yd²',factor:1.19599005}, ac:{label:'acre',factor:0.000247105381} } },
+        flow: { defaultFrom: 'lpm', defaultTo: 'm3h', units: { mlmin:{label:'mL/min',factor:1000}, lps:{label:'L/s',factor:0.0166666667}, lpm:{label:'L/min',factor:1}, lph:{label:'L/h',factor:60}, m3s:{label:'m³/s',factor:0.0000166666667}, m3min:{label:'m³/min',factor:0.001}, m3h:{label:'m³/h',factor:0.06}, cfm:{label:'CFM',factor:0.0353146667}, gpm:{label:'GPM',factor:0.264172052} } },
+        speed: { defaultFrom: 'ms', defaultTo: 'kmh', units: { mms:{label:'mm/s',factor:1000}, ms:{label:'m/s',factor:1}, mmin:{label:'m/min',factor:60}, kmh:{label:'km/h',factor:3.6}, mph:{label:'mph',factor:2.23693629}, fts:{label:'ft/s',factor:3.2808399}, kn:{label:'knot',factor:1.94384449} } },
+        energy: { defaultFrom: 'j', defaultTo: 'kcal', units: { j:{label:'J',factor:1}, kj:{label:'kJ',factor:0.001}, mj:{label:'MJ',factor:1e-6}, cal:{label:'cal',factor:0.239005736}, kcal:{label:'kcal',factor:0.000239005736}, wh:{label:'Wh',factor:0.000277777778}, kwh:{label:'kWh',factor:2.77777778e-7}, btu:{label:'BTU',factor:0.00094781712}, ftlb:{label:'ft·lbf',factor:0.737562149}, kgfm:{label:'kgf·m',factor:0.101971621} } }
+    };
+
+    function populateUnitOptions() {
+        var category = document.getElementById('unitCategory').value;
+        var fromSelect = document.getElementById('fromUnit');
+        var toSelect = document.getElementById('toUnit');
+        var data = unitData[category];
+        if (!data) return;
+        fromSelect.innerHTML = ''; toSelect.innerHTML = '';
+        var keys = Object.keys(data.units);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i], info = data.units[k];
+            var o1 = document.createElement('option'); o1.value = k; o1.text = info.label; if (k === data.defaultFrom) o1.selected = true; fromSelect.add(o1);
+            var o2 = document.createElement('option'); o2.value = k; o2.text = info.label; if (k === data.defaultTo) o2.selected = true; toSelect.add(o2);
+        }
+        convertUnit();
+    }
+    function swapUnits() {
+        var f = document.getElementById('fromUnit'), t = document.getElementById('toUnit');
+        var tmp = f.value; f.value = t.value; t.value = tmp; convertUnit();
+    }
+    function convertTemperature(val, from, to) {
+        if (from === to) return val;
+        var c = from === 'c' ? val : from === 'f' ? (val - 32) * 5/9 : from === 'k' ? val - 273.15 : (val - 491.67) * 5/9;
+        return to === 'c' ? c : to === 'f' ? c * 9/5 + 32 : to === 'k' ? c + 273.15 : (c + 273.15) * 9/5;
+    }
+    function formatNumber(num) {
+        if (num === 0) return '0';
+        var abs = Math.abs(num);
+        if (abs < 0.000001 || abs >= 1e12) return num.toExponential(6).replace(/\.?0+e/, 'e');
+        return Number(num.toFixed(6)).toLocaleString('en-US', { maximumFractionDigits: 6 });
+    }
+    function convertUnit() {
+        var cat = document.getElementById('unitCategory').value;
+        var val = parseFloat(document.getElementById('fromValue').value);
+        var fromU = document.getElementById('fromUnit').value;
+        var toU = document.getElementById('toUnit').value;
+        var box = document.getElementById('unitResult');
+        if (isNaN(val)) { box.innerText = '값을 입력해주세요.'; return; }
+        var data = unitData[cat];
+        var res = cat === 'temperature' ? convertTemperature(val, fromU, toU) : (val / data.units[fromU].factor) * data.units[toU].factor;
+        if (cat === 'mass' && toU === 'kg') box.innerText = Math.round(res).toLocaleString('en-US') + ' ' + data.units[toU].label;
+        else box.innerText = formatNumber(res) + ' ' + data.units[toU].label;
+    }
+    function resetUnit() { document.getElementById('fromValue').value = '1'; convertUnit(); }
+
+    if (typeof loadCellData === 'undefined') { var loadCellData = []; }
+    var currentLcUnit = 'left';
+    var currentLcMode = 'load'; // 'load': 하중 -> 상수값, 'const': 상수값 -> 하중
+
+    function switchLcMode(mode) {
+        currentLcMode = mode;
+        document.getElementById('btnModeLoad').classList.toggle('active', mode === 'load');
+        document.getElementById('btnModeConst').classList.toggle('active', mode === 'const');
+        document.getElementById('targetLoad').value = '';
+        document.getElementById('stdVal').value = '';
+        updateTargetLoadLabel();
+        calcAll();
+        calcLcInterpolation();
+    }
+
+    function updateTargetLoadLabel() {
+        var idx = parseInt(document.getElementById('lcSelect').value, 10) || 0;
+        var item = loadCellData[idx];
+        var unitName = item ? (currentLcUnit === 'left' ? item.leftUnit : item.rightUnit) : 'kg.f';
+        var labelEl = document.getElementById('targetLoadLabel');
+        var inputEl = document.getElementById('targetLoad');
+        if (currentLcMode === 'load') {
+            labelEl.innerHTML = '목표 하중 (<span id="targetLoadUnit">' + unitName + '</span>) → 표준값 자동 입력';
+            inputEl.placeholder = '하중 입력 시 아래 표준값에 자동 반영';
+        } else {
+            labelEl.innerHTML = '상수값 (지시값) → 하중 (<span id="targetLoadUnit">' + unitName + '</span>) 역산';
+            inputEl.placeholder = '상수값(지시값) 입력 시 하중으로 환산';
+        }
+    }
+
+    function populateLoadCells(query) {
+        var sel = document.getElementById('lcSelect');
+        var countEl = document.getElementById('lcCount');
+        var q = (query || '').trim().toLowerCase();
+        sel.innerHTML = '';
+        var matched = 0;
+        for (var i = 0; i < loadCellData.length; i++) {
+            var item = loadCellData[i];
+            if (!q || (item.serial && item.serial.toLowerCase().indexOf(q) !== -1)) {
+                var opt = document.createElement('option');
+                opt.value = i;
+                opt.text = item.cap + ' · ' + item.serial + ' (' + item.mfr + ')';
+                sel.add(opt);
+                matched++;
+            }
+        }
+        countEl.innerText = q ? ('검색 결과 ' + matched + '종') : ('총 ' + loadCellData.length + '종');
+        if (matched > 0) renderLoadCell();
+        else {
+            document.getElementById('lcCap').innerText = '-';
+            document.getElementById('lcSerial').innerText = '검색 결과 없음';
+            document.getElementById('lcMfr').innerText = '-';
+            updateNextCalStatus('-');
+            document.getElementById('lcTableHead').innerHTML = '';
+            document.getElementById('lcTableBody').innerHTML = '';
+            document.getElementById('lcInterpResult').innerText = '일치하는 기기가 없습니다.';
+        }
+    }
+    function filterLoadCells() { populateLoadCells(document.getElementById('lcSearch').value); }
+    function switchLcUnit(side) {
+        currentLcUnit = side;
+        document.getElementById('btnUnitLeft').classList.toggle('active', side === 'left');
+        document.getElementById('btnUnitRight').classList.toggle('active', side === 'right');
+        document.getElementById('targetLoad').value = '';
+        document.getElementById('stdVal').value = '';
+        calcAll();
+        renderLoadCell();
+    }
+    function updateNextCalStatus(dateStr) {
+        var box = document.getElementById('lcNextCalBox');
+        var valEl = document.getElementById('lcNextCal');
+        box.className = 'info-item';
+        if (!dateStr || dateStr === '-') {
+            valEl.innerText = '-';
+            return;
+        }
+        var parts = dateStr.split('-');
+        if (parts.length !== 3) {
+            valEl.innerText = dateStr;
+            return;
+        }
+        var due = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+        var oneMonthBefore = new Date(due.getFullYear(), due.getMonth() - 1, due.getDate());
+
+        if (diffDays < 0) {
+            box.className = 'info-item cal-expired';
+            valEl.innerHTML = dateStr + ' <span class="cal-badge expired">교정경과 (D+' + Math.abs(diffDays) + ')</span>';
+        } else if (today >= oneMonthBefore) {
+            box.className = 'info-item cal-due';
+            var dTxt = diffDays === 0 ? 'D-Day' : 'D-' + diffDays;
+            valEl.innerHTML = dateStr + ' <span class="cal-badge due">도래 (' + dTxt + ')</span>';
+        } else {
+            valEl.innerText = dateStr;
+        }
+    }
+
+    function renderLoadCell() {
+        var idx = parseInt(document.getElementById('lcSelect').value, 10) || 0;
+        var item = loadCellData[idx];
+        if (!item) return;
+        document.getElementById('lcCap').innerText = item.cap || '-';
+        document.getElementById('lcSerial').innerText = item.serial || '-';
+        document.getElementById('lcMfr').innerText = item.mfr || '-';
+        updateNextCalStatus(item.nextCal);
+
+        var unitName = currentLcUnit === 'left' ? item.leftUnit : item.rightUnit;
+        var cols = currentLcUnit === 'left' ? item.leftCols : item.rightCols;
+        var rows = currentLcUnit === 'left' ? item.leftRows : item.rightRows;
+
+        document.getElementById('btnUnitLeft').innerText = item.leftUnit || 'kg.f / t.f';
+        document.getElementById('btnUnitRight').innerText = item.rightUnit || 'N / kN';
+        updateTargetLoadLabel();
+
+        var dirSel = document.getElementById('lcDir');
+        dirSel.innerHTML = '';
+        for (var c = 0; c < cols.length; c++) {
+            var o = document.createElement('option');
+            o.value = c + 1; o.text = cols[c]; dirSel.add(o);
+        }
+
+        var thead = document.getElementById('lcTableHead');
+        var tbody = document.getElementById('lcTableBody');
+        var h = '<tr><th>하중 (' + unitName + ')</th>';
+        for (var c2 = 0; c2 < cols.length; c2++) h += '<th>' + cols[c2] + '</th>';
+        h += '</tr>';
+        thead.innerHTML = h;
+
+        var b = '';
+        for (var r = 0; r < rows.length; r++) {
+            var loadVal = rows[r][0];
+            b += '<tr onclick="selectRowLoad(' + loadVal + ')"><td><strong>' + Number(loadVal.toFixed(4)).toLocaleString('en-US') + '</strong></td>';
+            for (var k = 1; k < rows[r].length; k++) {
+                var v = rows[r][k];
+                b += '<td>' + (v !== null && v !== undefined ? Math.round(v).toLocaleString('en-US') : '-') + '</td>';
+            }
+            b += '</tr>';
+        }
+        tbody.innerHTML = b;
+        calcLcInterpolation();
+    }
+    function selectRowLoad(val) {
+        document.getElementById('targetLoad').value = val;
+        calcLcInterpolation();
+        document.getElementById('indVal').focus();
+    }
+    function linearInterpReverse(rows, yTarget, colIdx) {
+        if (!rows || rows.length < 2) return null;
+        var pts = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (typeof rows[i][0] === 'number' && typeof rows[i][colIdx] === 'number') pts.push([rows[i][colIdx], rows[i][0]]);
+        }
+        if (pts.length < 2) return null;
+        pts.sort(function(a, b) { return a[0] - b[0]; });
+        var p0 = pts[0], p1 = pts[1];
+        if (yTarget <= pts[0][0]) { p0 = pts[0]; p1 = pts[1]; }
+        else if (yTarget >= pts[pts.length - 1][0]) { p0 = pts[pts.length - 2]; p1 = pts[pts.length - 1]; }
+        else {
+            for (var j = 0; j < pts.length - 1; j++) {
+                if (yTarget >= pts[j][0] && yTarget <= pts[j+1][0]) { p0 = pts[j]; p1 = pts[j+1]; break; }
+            }
+        }
+        var dx = p1[0] - p0[0];
+        return dx === 0 ? p0[1] : p0[1] + ((yTarget - p0[0]) / dx) * (p1[1] - p0[1]);
+    }
+
+    function linearInterp(rows, xTarget, colIdx) {
+        if (!rows || rows.length < 2) return null;
+        var pts = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (typeof rows[i][0] === 'number' && typeof rows[i][colIdx] === 'number') pts.push([rows[i][0], rows[i][colIdx]]);
+        }
+        if (pts.length < 2) return null;
+        pts.sort(function(a, b) { return a[0] - b[0]; });
+        var p0 = pts[0], p1 = pts[1];
+        if (xTarget <= pts[0][0]) { p0 = pts[0]; p1 = pts[1]; }
+        else if (xTarget >= pts[pts.length - 1][0]) { p0 = pts[pts.length - 2]; p1 = pts[pts.length - 1]; }
+        else {
+            for (var j = 0; j < pts.length - 1; j++) {
+                if (xTarget >= pts[j][0] && xTarget <= pts[j+1][0]) { p0 = pts[j]; p1 = pts[j+1]; break; }
+            }
+        }
+        var dx = p1[0] - p0[0];
+        return dx === 0 ? p0[1] : p0[1] + ((xTarget - p0[0]) / dx) * (p1[1] - p0[1]);
+    }
+    function calcLcInterpolation() {
+        var idx = parseInt(document.getElementById('lcSelect').value, 10) || 0;
+        var item = loadCellData[idx];
+        var val = parseFloat(document.getElementById('targetLoad').value);
+        var box = document.getElementById('lcInterpResult');
+        if (!item || isNaN(val)) {
+            box.className = 'result-box blue';
+            box.innerText = currentLcMode === 'load'
+                ? '하중을 입력하거나 아래 표의 행을 터치하세요'
+                : '상수값(지시값)을 입력하면 하중으로 역산합니다';
+            return;
+        }
+        var cols = currentLcUnit === 'left' ? item.leftCols : item.rightCols;
+        var rows = currentLcUnit === 'left' ? item.leftRows : item.rightRows;
+        var unitName = currentLcUnit === 'left' ? item.leftUnit : item.rightUnit;
+        var dirIdx = parseInt(document.getElementById('lcDir').value, 10) || 1;
+
+        if (currentLcMode === 'const') {
+            var maxConst = -Infinity;
+            for (var m = 0; m < rows.length; m++) {
+                var cv = rows[m][dirIdx];
+                if (typeof cv === 'number' && cv > maxConst) maxConst = cv;
+            }
+            var isConstOver = val > maxConst;
+            box.className = isConstOver ? 'result-box red' : 'result-box blue';
+            var partsC = [];
+            var chosenLoad = null;
+            for (var c = 0; c < cols.length; c++) {
+                var lRes = linearInterpReverse(rows, val, c + 1);
+                if (lRes !== null) {
+                    var lRound = Number(lRes.toFixed(4));
+                    partsC.push(cols[c] + ': ' + lRound.toLocaleString('en-US') + ' ' + unitName);
+                    if (c + 1 === dirIdx) chosenLoad = lRound;
+                }
+            }
+            if (isConstOver) {
+                var overPrefixC = '⚠️ 상수값 초과 (최대 ' + Math.round(maxConst).toLocaleString('en-US') + ')\n';
+                box.innerText = partsC.length
+                    ? (overPrefixC + '상수 ' + Number(val.toFixed(4)).toLocaleString('en-US') + '  →  ' + partsC.join('  |  '))
+                    : ('⚠️ 상수값 초과 (최대 ' + Math.round(maxConst).toLocaleString('en-US') + ')');
+            } else {
+                box.innerText = partsC.length
+                    ? ('상수 ' + Number(val.toFixed(4)).toLocaleString('en-US') + '  →  ' + partsC.join('  |  '))
+                    : '계산할 수 없는 데이터입니다.';
+            }
+            document.getElementById('stdVal').value = chosenLoad !== null ? chosenLoad : '';
+            calcAll();
+            return;
+        }
+
+        var maxLoad = -Infinity;
+        for (var i = 0; i < rows.length; i++) {
+            if (typeof rows[i][0] === 'number' && rows[i][0] > maxLoad) maxLoad = rows[i][0];
+        }
+        var isLoadOver = val > maxLoad;
+        box.className = isLoadOver ? 'result-box red' : 'result-box blue';
+        var parts = [];
+        for (var c2 = 0; c2 < cols.length; c2++) {
+            var res = linearInterp(rows, val, c2 + 1);
+            if (res !== null) {
+                var rounded = Math.round(res);
+                parts.push(cols[c2] + ': ' + rounded.toLocaleString('en-US'));
+            }
+        }
+        var loadLabel = Number(val.toFixed(4)).toLocaleString('en-US') + ' ' + unitName;
+        if (isLoadOver) {
+            var overPrefix = '⚠️ 하중 초과 (최대 ' + Number(maxLoad.toFixed(4)).toLocaleString('en-US') + ' ' + unitName + ')\n';
+            box.innerText = parts.length
+                ? (overPrefix + '목표 ' + loadLabel + '  →  ' + parts.join('  |  '))
+                : ('⚠️ 하중 초과 (최대 ' + Number(maxLoad.toFixed(4)).toLocaleString('en-US') + ' ' + unitName + ')');
+        } else {
+            box.innerText = parts.length ? ('목표 ' + loadLabel + '  →  ' + parts.join('  |  ')) : '계산할 수 없는 데이터입니다.';
+        }
+        document.getElementById('stdVal').value = val;
+        calcAll();
+    }
+
+    function updateOnlineStatus() {
+        document.getElementById('offlineBanner').style.display = navigator.onLine ? 'none' : 'block';
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    function initApp() { populateUnitOptions(); populateLoadCells(); updateOnlineStatus(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+    else initApp();
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register('./sw.js').catch(function() {});
+        });
+    }
+</script>
+</body>
+</html>
