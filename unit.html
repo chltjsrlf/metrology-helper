@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>다기능 단위 환산기</title>
     <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
@@ -166,7 +166,7 @@
 
 <header class="app-header">
     <h1>🔄 다기능 단위 환산기</h1>
-    <span class="version-badge">v1.0</span>
+    <span class="version-badge">v1.1</span>
 </header>
 
 <main class="main-content">
@@ -218,7 +218,7 @@
         temperature: { defaultFrom: 'c', defaultTo: 'f', units: { c:{label:'°C'}, f:{label:'°F'}, k:{label:'K'}, r:{label:'°R'} } },
         volume: { defaultFrom: 'l', defaultTo: 'ml', units: { ul:{label:'μL',factor:1e6}, ml:{label:'mL',factor:1000}, l:{label:'L',factor:1}, m3:{label:'m³',factor:0.001}, cm3:{label:'cm³',factor:1000}, mm3:{label:'mm³',factor:1e6}, in3:{label:'in³',factor:61.0237441}, ft3:{label:'ft³',factor:0.0353146667}, galus:{label:'gal (US)',factor:0.264172052}, galuk:{label:'gal (UK)',factor:0.219969248}, qt:{label:'qt',factor:1.05668821}, floz:{label:'fl oz',factor:33.8140227}, bbl:{label:'bbl',factor:0.00628981077} } },
         area: { defaultFrom: 'm2', defaultTo: 'py', units: { mm2:{label:'mm²',factor:1e6}, cm2:{label:'cm²',factor:10000}, m2:{label:'m²',factor:1}, km2:{label:'km²',factor:1e-6}, a:{label:'a',factor:0.01}, ha:{label:'ha',factor:0.0001}, py:{label:'평',factor:0.3025}, in2:{label:'in²',factor:1550.0031}, ft2:{label:'ft²',factor:10.7639104}, yd2:{label:'yd²',factor:1.19599005}, ac:{label:'acre',factor:0.000247105381} } },
-        flow: { defaultFrom: 'lpm', defaultTo: 'm3h', units: { mlmin:{label:'mL/min',factor:1000}, lps:{label:'L/s',factor:0.0166666667}, lpm:{label:'L/min',factor:1}, lph:{label:'L/h',factor:60}, m3s:{label:'m³/s',factor:0.0000166666667}, m3min:{label:'m³/min',factor:0.001}, m3h:{label:'m³/h',factor:0.06}, cfm:{label:'CFM',factor:0.0353146667}, gpm:{label:'GPM',factor:0.264172052} } },
+        flow: { defaultFrom: 'lpm', defaultTo: 'm3h', units: { mlmin:{label:'mL/min',factor:1000}, lps:{label:'L/s',factor:0.0166666667}, lpm:{label:'L/min',factor:1}, lph:{label:'L/h',factor:60}, m3s:{label:'m³/s',factor:0.0000166666667}, m3min:{label:'m³/min',factor:0.001}, m3h:{label:'m³/h',factor:0.06}, cfm:{label:'CFM',factor:0.0353146667}, gpm:{label:'GPM (US)',factor:0.264172052} } },
         speed: { defaultFrom: 'ms', defaultTo: 'kmh', units: { mms:{label:'mm/s',factor:1000}, ms:{label:'m/s',factor:1}, mmin:{label:'m/min',factor:60}, kmh:{label:'km/h',factor:3.6}, mph:{label:'mph',factor:2.23693629}, fts:{label:'ft/s',factor:3.2808399}, kn:{label:'knot',factor:1.94384449} } },
         energy: { defaultFrom: 'j', defaultTo: 'kcal', units: { j:{label:'J',factor:1}, kj:{label:'kJ',factor:0.001}, mj:{label:'MJ',factor:1e-6}, cal:{label:'cal',factor:0.239005736}, kcal:{label:'kcal',factor:0.000239005736}, wh:{label:'Wh',factor:0.000277777778}, kwh:{label:'kWh',factor:2.77777778e-7}, btu:{label:'BTU',factor:0.00094781712}, ftlb:{label:'ft·lbf',factor:0.737562149}, kgfm:{label:'kgf·m',factor:0.101971621} } }
     };
@@ -283,16 +283,12 @@
         }
         var data = unitData[cat];
         var res = cat === 'temperature' ? convertTemperature(val, fromU, toU) : (val / data.units[fromU].factor) * data.units[toU].factor;
-        if (cat === 'mass' && toU === 'kg') {
-            box.innerText = Math.round(res).toLocaleString('en-US') + ' ' + data.units[toU].label;
-        } else {
-            box.innerText = formatNumber(res) + ' ' + data.units[toU].label;
-        }
+        box.innerText = formatNumber(res) + ' ' + data.units[toU].label;
     }
 
     function resetUnit() {
         document.getElementById('fromValue').value = '1';
-        convertUnit();
+        populateUnitOptions();
     }
 
     function updateOnlineStatus() {
