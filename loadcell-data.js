@@ -1,11 +1,11 @@
 ﻿// 전기식 힘측정기 표준기 데이터 (총 28종)
-// 엑셀 매크로(ExportLoadCellDataToJS)로 자동 생성됨: 2026-12-22 14:52:58
+// 엑셀 매크로(ExportLoadCellDataToJS)로 자동 생성됨: 2026-12-29 15:26:45
 
 var loadCellData = [
   {
     "cap": "2 kg.f",
     "serial": "Q04469",
-    "nextCal": "2026-10-21",
+    "nextCal": "2027-06-24",
     "mfr": "BONG SHIN",
     "leftUnit": "kg.f",
     "leftCols": ["인장", "압축"],
@@ -39,7 +39,7 @@ var loadCellData = [
   {
     "cap": "5 kg.f",
     "serial": "Q04469",
-    "nextCal": "2026-10-21",
+    "nextCal": "2027-06-24",
     "mfr": "BONG SHIN",
     "leftUnit": "kg.f",
     "leftCols": ["인장", "압축"],
