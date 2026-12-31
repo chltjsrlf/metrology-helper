@@ -1,4 +1,4 @@
-const CACHE_NAME = 'metrology-helper-v1.0';
+const CACHE_NAME = 'metrology-helper-v1.1';
 
 // 오프라인에서 사용할 파일 목록
 const ASSETS_TO_CACHE = [
