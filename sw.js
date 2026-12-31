@@ -1,8 +1,7 @@
-const CACHE_NAME = 'metrology-helper-v1.1';
+const CACHE_NAME = 'metrology-helper-v1.2';
 
 // 오프라인에서 사용할 기본 파일 목록
 const ASSETS_TO_CACHE = [
-  './',
   './foce.html',
   './loadcell-data.js',
   './manifest.json'
