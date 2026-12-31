@@ -160,7 +160,7 @@
 
 <header class="app-header">
     <h1>📐 정밀 계측 교정/보정 도우미</h1>
-    <span class="version-badge">v1.0</span>
+    <span class="version-badge" id="appVersion">v1.0</span>
 </header>
 
 <main class="main-content">
@@ -792,8 +792,43 @@
     else initApp();
 
     if ('serviceWorker' in navigator) {
+        // SW에서 버전 정보를 받으면 화면 배지와 탭 제목 자동 갱신
+        navigator.serviceWorker.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'VERSION_INFO') {
+                var ver = event.data.version;
+                var badge = document.getElementById('appVersion');
+                if (badge) badge.innerText = ver;
+                document.title = '정밀 계측 교정/보정 도우미 ' + ver;
+            }
+        });
+
+        function requestSwVersion(reg) {
+            var worker = navigator.serviceWorker.controller || (reg && (reg.active || reg.waiting || reg.installing));
+            if (worker) {
+                worker.postMessage({ type: 'GET_VERSION' });
+            }
+        }
+
         window.addEventListener('load', function() {
-            navigator.serviceWorker.register('./sw.js').catch(function() {});
+            navigator.serviceWorker.register('./sw.js').then(function(reg) {
+                requestSwVersion(reg);
+                reg.addEventListener('updatefound', function() {
+                    var newWorker = reg.installing;
+                    if (newWorker) {
+                        newWorker.addEventListener('statechange', function() {
+                            if (newWorker.state === 'activated') {
+                                newWorker.postMessage({ type: 'GET_VERSION' });
+                            }
+                        });
+                    }
+                });
+            }).catch(function() {});
+
+            navigator.serviceWorker.addEventListener('controllerchange', function() {
+                if (navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.controller.postMessage({ type: 'GET_VERSION' });
+                }
+            });
         });
     }
 </script>

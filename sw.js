@@ -38,3 +38,12 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+// foce.html에서 현재 캐시 버전을 물어볼 때 응답
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_VERSION') {
+    const match = CACHE_NAME.match(/v[\d.]+/i);
+    const version = match ? match[0] : CACHE_NAME;
+    event.source.postMessage({ type: 'VERSION_INFO', version: version });
+  }
+});
