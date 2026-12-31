@@ -3,7 +3,7 @@ const CACHE_NAME = 'metrology-helper-v1.1';
 // 오프라인에서 사용할 파일 목록
 const ASSETS_TO_CACHE = [
   './',
-  './index.html',
+  './foce.html',
   './loadcell-data.js',
   './manifest.json'
 ];
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
       if (cachedResponse) {
         return cachedResponse;
       }
-      return fetch(event.request).catch(() => caches.match('./index.html'));
+      return fetch(event.request).catch(() => caches.match('./foce.html'));
     })
   );
 });
